@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tokens de design. Dois neutros (tinta e osso) e um unico acento (sinal).
+ * Os valores ficam em canais RGB para o Tailwind aplicar opacidade (bg-ink/80).
+ */
+:root {
+  color-scheme: dark;
+
+  --ink: 11 11 12; /* fundo */
+  --surface: 20 20 21; /* superficie elevada */
+  --bone: 236 231 221; /* texto principal */
+  --ash: 146 141 132; /* texto secundario */
+  --signal: 255 90 43; /* acento: links, estados ativos, destaque */
+
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --section-gap: clamp(6rem, 16vh, 13rem);
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-strong: cubic-bezier(0.76, 0, 0.24, 1);
+  --header-height: 4.5rem;
+}
+
+/*
+ * Tema claro: os mesmos papeis com valores invertidos. Como todo componente usa
+ * os tokens, trocar o tema e trocar estas cinco linhas. O acento escurece para
+ * manter 4,5:1 de contraste em texto pequeno sobre o fundo claro.
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --ink: 240 236 228;
+  --surface: 228 223 213;
+  --bone: 22 21 20;
+  --ash: 96 91 83;
+  --signal: 196 54 14;
+}
+
+/*
+ * Troca de tema com a View Transitions API: o navegador nao faz o crossfade padrao;
+ * o tema novo fica por cima e e revelado por um clip-path animado em usePreferences.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-ink font-sans text-bone antialiased;
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: clip;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background: rgb(var(--signal));
+    color: rgb(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--signal));
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Rotulo tecnico em mono: numeracao de secao, metadados, legendas. */
+  .label {
+    @apply font-mono text-label uppercase text-ash;
+  }
+
+  /* Titulos de display: largura condensada do eixo wdth da Bricolage. */
+  .display {
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-weight: 800;
+    font-stretch: 75%;
+    text-transform: uppercase;
+  }
+
+  /* Tecla de atalho, no estilo de uma tecla fisica. */
+  .kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.4em;
+    padding: 0.15em 0.35em;
+    border: 1px solid rgb(var(--bone) / 0.3);
+    border-radius: 0.3em;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 0.6875rem;
+    line-height: 1;
+    color: rgb(var(--bone));
+  }
+
+  .container-page {
+    width: 100%;
+    padding-inline: var(--gutter);
+  }
+
+  /* Link com sublinhado que entra pela esquerda e sai pela direita. */
+  .link-underline {
+    position: relative;
+    display: inline-block;
+  }
+  .link-underline::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -0.15em;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 0.6s var(--ease-expo);
+  }
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+@layer utilities {
+  .skip-link {
+    position: fixed;
+    left: 1rem;
+    top: 1rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    background: rgb(var(--bone));
+    color: rgb(var(--ink));
+    font-weight: 600;
+    transform: translateY(-200%);
+    transition: transform 0.2s ease;
+  }
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+}
+
+/* Barra de rolagem discreta, coerente com o tema escuro. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--bone) / 0.2) transparent;
+}
+
+/*
+ * Quem pede menos movimento recebe o conteudo sem transicoes.
+ * O JavaScript segue a mesma regra: nenhuma timeline do GSAP e criada nesse caso.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
